@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FLAVOURUSH Staff Scan</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Poppins',sans-serif}
+  body{background:#111;color:#fff;min-height:100vh;padding:20px;max-width:480px;margin:0 auto}
+  h1{font-size:20px;margin-bottom:16px;color:#ffb703}
+  input{width:100%;padding:14px;border-radius:12px;border:1px solid #333;background:#1c1c1c;color:#fff;font-size:16px;margin-bottom:12px}
+  button{width:100%;padding:14px;border:none;border-radius:30px;background:#ff6b35;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+  #reader{border-radius:16px;overflow:hidden;margin-bottom:16px;background:#000}
+  #result{border-radius:16px;padding:18px;margin-bottom:12px;background:#1c1c1c;display:none}
+  #result.ok{background:#14532d}
+  #result.warn{background:#7c4a03}
+  #result.bad{background:#7f1d1d}
+  #result h2{font-size:20px;margin-bottom:4px}
+  #result p{opacity:.9;line-height:1.5}
+  #redeemBtn{display:none;margin-top:12px;background:#ffb703;color:#111}
+  #lock{margin-top:20px;background:transparent;border:1px solid #444;color:#aaa;font-size:14px}
+</style>
+</head>
+<body>
+<h1>FLAVOURUSH staff scan</h1>
+
+<div id="login">
+  <input id="pin" type="password" inputmode="numeric" placeholder="Staff PIN" autocomplete="off">
+  <button id="loginBtn">Start scanning</button>
+  <p id="loginMsg" style="margin-top:10px;color:#f87171;min-height:20px" role="status"></p>
+</div>
+
+<div id="scanner" style="display:none">
+  <div id="reader"></div>
+  <div id="result" role="status" aria-live="polite"><h2 id="rTitle"></h2><p id="rText"></p></div>
+  <button id="redeemBtn">Give reward and reset card</button>
+  <button id="lock">Lock</button>
+</div>
+
+<script>
+  const API = 'https://flavourush-api.onrender.com';          // <-- your server URL
+  let pin = '', scanner = null, busy = false, currentId = null;
+
+  const $ = id => document.getElementById(id);
+
+  function show(kind, title, text){
+    const r = $('result');
+    r.className = kind; r.style.display = 'block';
+    $('rTitle').textContent = title; $('rText').textContent = text;
+  }
+
+  async function call(path, id){
+    const res = await fetch(API + path, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-staff-pin':pin},
+      body: JSON.stringify({ id })
+    });
+    return { status: res.status, data: await res.json().catch(() => ({})) };
+  }
+
+  async function onScan(text){
+    if (busy) return;
+    if (!text.startsWith('FR:')) return;       // ignore other QR codes
+    busy = true; $('redeemBtn').style.display = 'none';
+    const id = text.slice(3);
+    try {
+      const { status, data } = await call('/api/stamp', id);
+      currentId = id;
+      if (status === 401) { show('bad','Wrong PIN','Lock and enter the PIN again.'); }
+      else if (status === 404) { show('bad','Card not found','This QR is not a FLAVOURUSH card.'); }
+      else if (data.added) {
+        show('ok', `+1 stamp for ${data.name}`, `${data.stamps} of ${data.goal} stamps.` + (data.stamps >= data.goal ? ' Reward unlocked!' : ''));
+        if (data.stamps >= data.goal) $('redeemBtn').style.display = 'block';
+      }
+      else if (data.reason === 'reward_ready') {
+        show('warn', `${data.name}: reward ready`, 'Card is full. Give the reward below.');
+        $('redeemBtn').style.display = 'block';
+      }
+      else if (data.reason === 'cooldown') {
+        show('warn', `${data.name}: already stamped`, `Next stamp in about ${data.minutes} min.`);
+      }
+      else show('bad','Could not add stamp','Try again.');
+    } catch(e){ show('bad','No connection','Check the internet and scan again.'); }
+    setTimeout(() => { busy = false; }, 3000);  // avoid double scans
+  }
+
+  $('loginBtn').onclick = async () => {
+    pin = $('pin').value.trim();
+    if (!pin) return;
+    $('login').style.display = 'none'; $('scanner').style.display = 'block';
+    scanner = new Html5Qrcode('reader');
+    try {
+      await scanner.start({ facingMode:'environment' }, { fps:10, qrbox:240 }, onScan);
+    } catch(e){
+      $('scanner').style.display = 'none'; $('login').style.display = 'block';
+      $('loginMsg').textContent = 'Camera blocked. Allow camera access and try again.';
+    }
+  };
+
+  $('redeemBtn').onclick = async () => {
+    const { data, status } = await call('/api/redeem', currentId);
+    if (status === 200) show('ok', `Reward given to ${data.name}`, 'Card reset to 0 stamps.');
+    else show('bad','Could not redeem','Card is not full yet.');
+    $('redeemBtn').style.display = 'none';
+  };
+
+  $('lock').onclick = async () => {
+    if (scanner) { try { await scanner.stop(); } catch(e){} }
+    pin = ''; $('pin').value = '';
+    $('scanner').style.display = 'none'; $('login').style.display = 'block';
+  };
+</script>
+</body>
+</html>
