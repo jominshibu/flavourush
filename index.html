@@ -810,6 +810,10 @@
         <div class="qr-box"><div id="qrcode"></div></div>
         <div class="stamps" id="stampGrid"></div>
         <p id="cardStatus"></p>
+        <a id="googleWalletBtn" href="#" target="_blank" rel="noopener"
+           style="display:none;margin-top:14px;padding:14px;border-radius:12px;background:#000;color:#fff;text-align:center;text-decoration:none;font-weight:600;border:1px solid #444;">
+          <i class="fa-brands fa-google"></i> Add to Google Wallet
+        </a>
         <button class="linkbtn" id="forgetBtn" type="button">Not you? Remove card from this device</button>
       </div>
     </div>
@@ -1004,6 +1008,19 @@
     if (lastStamps !== null && c.stamps > lastStamps) toast('+1 stamp added!');
     if (lastStamps !== null && c.stamps === 0 && lastStamps > 0) toast('Reward collected. Enjoy!');
     lastStamps = c.stamps;
+    loadWalletLink(c.id);
+  }
+
+  // Show "Add to Google Wallet" once the server has a link (only if Wallet is set up)
+  let walletTried = false;
+  async function loadWalletLink(id){
+    if (walletTried) return; walletTried = true;
+    try {
+      const r = await fetch(`${LOYALTY_API}/api/wallet/google/${id}`);
+      if (!r.ok) return;
+      const { url } = await r.json();
+      const a = el('googleWalletBtn'); a.href = url; a.style.display = 'block';
+    } catch(e){ walletTried = false; }
   }
 
   async function refresh(){
@@ -1018,7 +1035,8 @@
   function startPolling(){ clearInterval(poller); poller = setInterval(refresh, 4000); refresh(); }
 
   function forget(){
-    store(false, null); cardId = null; lastStamps = null; clearInterval(poller);
+    store(false, null); cardId = null; lastStamps = null; walletTried = false; clearInterval(poller);
+    el('googleWalletBtn').style.display = 'none';
     el('qrcode').innerHTML = '';
     el('memberCard').classList.remove('show');
     el('joinBox').style.display = 'block';
