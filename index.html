@@ -578,8 +578,14 @@
     #loyaltyMsg.error{ color:#c62828; }
 
     .member-card{
-      display:none; color:#fff; background:linear-gradient(160deg,#0b0b0b,#1c1c1c);
-      border:1px solid rgba(255,183,3,.3); box-shadow:0 18px 40px rgba(0,0,0,.3);
+      display:none; color:#fff;
+      background:
+        radial-gradient(circle at 88% 8%, rgba(255,205,90,.55), transparent 42%),
+        radial-gradient(circle at 4% 100%, rgba(255,90,20,.55), transparent 48%),
+        linear-gradient(135deg, #e8470f 0%, #c42a08 48%, #7d1604 100%);
+      border:1px solid rgba(255,255,255,.22);
+      box-shadow:0 22px 48px rgba(125,22,4,.40), inset 0 1px 0 rgba(255,255,255,.28);
+      position:relative; overflow:hidden; isolation:isolate;
     }
     .member-card.show{ display:block; }
     .member-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
@@ -601,6 +607,34 @@
     }
     #cardToast.show{ opacity:1; transform:translate(-50%,0); }
     .member-card .linkbtn{ background:none; border:none; color:#aaa; font-size:13px; margin-top:14px; text-decoration:underline; padding:0; width:auto; }
+
+
+    /* --- Premium card finish --- */
+    .member-card::before{
+      content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+      background:
+        repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 14px),
+        linear-gradient(115deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,0) 38%);
+    }
+    .member-card::after{
+      content:"\f06d"; font-family:"Font Awesome 6 Free"; font-weight:900;
+      position:absolute; right:-26px; bottom:-34px; z-index:-1; pointer-events:none;
+      font-size:230px; line-height:1; color:rgba(255,255,255,.10); transform:rotate(-12deg);
+    }
+    .card-brand{ display:flex; align-items:center; gap:12px; margin-bottom:20px; }
+    .card-brand img{ width:46px; height:46px; border-radius:50%; object-fit:cover; background:#000;
+      border:2px solid rgba(255,255,255,.85); box-shadow:0 4px 14px rgba(0,0,0,.35); }
+    .card-brand b{ display:block; font-size:18px; letter-spacing:2px; }
+    .card-brand small{ display:block; font-size:11px; letter-spacing:2.5px; color:#ffe3a3; font-weight:600; }
+    .member-card .member-head{ border-top:1px solid rgba(255,255,255,.25); padding-top:14px; }
+    .member-head small{ display:block; font-size:10px; letter-spacing:2px; color:#ffe3a3; font-weight:600; }
+    .member-card .member-head span{ opacity:1; font-weight:700; font-size:15px; background:rgba(0,0,0,.25); padding:6px 12px; border-radius:999px; }
+    .member-card .qr-box{ box-shadow:0 10px 26px rgba(0,0,0,.35); border:3px solid #ffd978; }
+    .member-card .stamp{ border:2px dashed rgba(255,255,255,.65); background:rgba(0,0,0,.14); color:#fff; }
+    .member-card .stamp.filled{ border:2px solid #fff; background:#fff; color:#c42a08; box-shadow:0 4px 12px rgba(0,0,0,.28); }
+    .member-card .stamp.gift{ border:2px solid #ffd978; background:rgba(255,217,120,.18); color:#ffd978; }
+    #cardStatus{ text-shadow:0 1px 2px rgba(0,0,0,.35); }
+    .member-card .linkbtn{ color:#ffe3a3; }
 
     @media (max-width:900px){ .loyalty-wrap{ grid-template-columns:1fr; } }
     @media (prefers-reduced-motion:reduce){ #cardToast{ transition:none; } }
@@ -803,8 +837,12 @@
 
       <!-- Shown once the person has a card -->
       <div class="member-card" id="memberCard">
+        <div class="card-brand">
+          <img src="https://github.com/jominshibu/flavourush/blob/main/logo.png?raw=true" alt="">
+          <div><b>FLAVOURUSH</b><small>REWARDS CARD</small></div>
+        </div>
         <div class="member-head">
-          <strong id="cardName"></strong>
+          <div><small>MEMBER</small><strong id="cardName"></strong></div>
           <span id="cardCount"></span>
         </div>
         <div class="qr-box"><div id="qrcode"></div></div>
