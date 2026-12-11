@@ -366,6 +366,18 @@
 }
 
 
+    /* Chef avatar with initials (no photo) */
+    .chef .avatar.initials{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--flame-1), var(--flame-2));
+      color: #fff;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 1px;
+    }
+
     .chef h4{
       font-size: 16px;
       margin-bottom: 2px;
@@ -544,6 +556,54 @@
       .about-wrap{ grid-template-columns: 1fr; }
       .menu-overlay{ opacity:1; transform:none; }
     }
+
+    /* ===== LOYALTY CARD (QR rewards) ===== */
+    .loyalty-wrap{ max-width:900px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:28px; align-items:start; }
+    .loyalty-info, .loyalty-form, .member-card{ border-radius:24px; padding:30px; }
+    .loyalty-info{ background:#fff; box-shadow:0 12px 28px rgba(0,0,0,.10); }
+    .loyalty-info h3{ color:#ff7a18; font-size:22px; margin-bottom:10px; }
+    .loyalty-info ol{ padding-left:20px; line-height:1.9; }
+
+    .loyalty-form{ background:#fff; box-shadow:0 12px 28px rgba(0,0,0,.10); }
+    .loyalty-form input[type=text], .loyalty-form input[type=tel], .loyalty-form input[type=email]{
+      width:100%; padding:14px; margin-bottom:14px; border-radius:12px; border:1px solid #ddd; font-size:15px;
+    }
+    .consent{ display:flex; gap:10px; font-size:13px; line-height:1.4; margin-bottom:16px; }
+    .consent input{ width:auto !important; margin:3px 0 0 !important; }
+    .loyalty-form button, .member-card button{
+      width:100%; padding:15px; border:none; border-radius:30px; background:#ff6b35; color:#fff; font-size:16px; cursor:pointer;
+    }
+    .loyalty-form button:disabled{ opacity:.6; cursor:wait; }
+    #loyaltyMsg{ margin-top:12px; font-size:14px; min-height:20px; }
+    #loyaltyMsg.error{ color:#c62828; }
+
+    .member-card{
+      display:none; color:#fff; background:linear-gradient(160deg,#0b0b0b,#1c1c1c);
+      border:1px solid rgba(255,183,3,.3); box-shadow:0 18px 40px rgba(0,0,0,.3);
+    }
+    .member-card.show{ display:block; }
+    .member-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+    .member-head strong{ font-size:18px; }
+    .member-head span{ font-size:13px; opacity:.75; }
+    .qr-box{ background:#fff; border-radius:16px; padding:14px; width:max-content; margin:0 auto 18px; }
+    .stamps{ display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:16px; }
+    .stamp{
+      aspect-ratio:1; border-radius:50%; border:2px dashed rgba(255,183,3,.45);
+      display:flex; align-items:center; justify-content:center; color:var(--flame-2);
+    }
+    .stamp.filled{ border-style:solid; border-color:var(--flame-2); background:linear-gradient(135deg,var(--flame-1),var(--flame-2)); color:#fff; }
+    .stamp.gift{ border-style:solid; border-color:#fff; color:#fff; }
+    #cardStatus{ text-align:center; font-weight:600; min-height:24px; }
+    #cardToast{
+      position:fixed; left:50%; bottom:100px; transform:translate(-50%,20px); opacity:0;
+      background:#14532d; color:#fff; padding:14px 22px; border-radius:30px; font-weight:600;
+      z-index:2100; transition:opacity .3s, transform .3s; pointer-events:none;
+    }
+    #cardToast.show{ opacity:1; transform:translate(-50%,0); }
+    .member-card .linkbtn{ background:none; border:none; color:#aaa; font-size:13px; margin-top:14px; text-decoration:underline; padding:0; width:auto; }
+
+    @media (max-width:900px){ .loyalty-wrap{ grid-template-columns:1fr; } }
+    @media (prefers-reduced-motion:reduce){ #cardToast{ transition:none; } }
   </style>
 </head>
 
@@ -560,6 +620,7 @@
     <a href="#services" class="nav-link">Services</a>
     <a href="#about" class="nav-link">About</a>
     <a href="#menu" class="nav-link">Menu</a>
+    <a href="#loyalty" class="nav-link">Rewards</a>
     <a href="#order" class="nav-link">Order</a>
     <a href="#contact" class="nav-link">Contact</a>
   </nav>
@@ -587,6 +648,7 @@
     <a href="#services" class="nav-link">Services</a>
     <a href="#about" class="nav-link">About</a>
     <a href="#menu" class="nav-link">Menu</a>
+    <a href="#loyalty" class="nav-link">Rewards</a>
     <a href="#order" class="nav-link">Order</a>
     <a href="#contact" class="nav-link">Contact</a>
   </nav>
@@ -708,6 +770,54 @@
 </section>
 
 
+<!-- ✅ LOYALTY / REWARDS SECTION (NEW) -->
+<section id="loyalty">
+  <h2 class="section-title">FLAVOURUSH Rewards</h2>
+
+  <div class="loyalty-wrap">
+    <div class="loyalty-info">
+      <h3>Collect a stamp with every visit</h3>
+      <ol>
+        <li>Create your free card.</li>
+        <li>Show your QR code when you order.</li>
+        <li>We scan it and your stamp is added instantly.</li>
+        <li>Fill the card and your next treat is free.</li>
+      </ol>
+    </div>
+
+    <div>
+      <!-- Shown until the person has a card -->
+      <div class="loyalty-form" id="joinBox">
+        <form id="loyaltyForm" novalidate>
+          <input type="text" name="name" placeholder="Your name" autocomplete="name" required>
+          <input type="tel" name="phone" placeholder="Phone number" autocomplete="tel" required>
+          <input type="email" name="email" placeholder="Email (optional)" autocomplete="email">
+          <label class="consent">
+            <input type="checkbox" name="consent">
+            <span>I agree to FLAVOURUSH storing my details to run my rewards card.</span>
+          </label>
+          <button type="submit" id="loyaltyJoin">Create my card</button>
+        </form>
+        <p id="loyaltyMsg" role="status" aria-live="polite"></p>
+      </div>
+
+      <!-- Shown once the person has a card -->
+      <div class="member-card" id="memberCard">
+        <div class="member-head">
+          <strong id="cardName"></strong>
+          <span id="cardCount"></span>
+        </div>
+        <div class="qr-box"><div id="qrcode"></div></div>
+        <div class="stamps" id="stampGrid"></div>
+        <p id="cardStatus"></p>
+        <button class="linkbtn" id="forgetBtn" type="button">Not you? Remove card from this device</button>
+      </div>
+    </div>
+  </div>
+</section>
+<div id="cardToast" role="status" aria-live="polite"></div>
+
+
 <!-- ✅ ABOUT SECTION -->
 <section id="about">
   <h2 class="section-title">About FLAVOURUSH</h2>
@@ -722,6 +832,26 @@
         From juicy burgers to spicy wraps, every item is cooked with love and served with flavour.
       </p>
     </div>
+
+    <div class="chef-grid">
+      <div class="chef">
+        <div class="avatar initials" aria-hidden="true">S</div>
+        <div>
+          <h4>Saju</h4>
+          <small>Co-founder &amp; Chef · 25+ years experience</small>
+        </div>
+      </div>
+      <div class="chef">
+        <div class="avatar initials" aria-hidden="true">D</div>
+        <div>
+          <h4>Denny</h4>
+          <small>Co-founder &amp; Chef · 25+ years experience</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="order">
   <h2 class="section-title">Enquiry & Orders</h2>
   <div class="form-container">
@@ -824,6 +954,108 @@
   window.addEventListener('keydown', (e) => {
     if(e.key === 'Escape') closeMenu();
   });
+</script>
+
+<!-- ✅ LOYALTY CARD SCRIPT (NEW) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  const LOYALTY_API = 'https://your-api.com';   // <-- put your server URL here
+  const KEY = 'flavourush_card_id';
+
+  const el = id => document.getElementById(id);
+  let cardId = null, lastStamps = null, poller = null;
+
+  function store(get, val){
+    try { return get ? localStorage.getItem(KEY) : (val ? localStorage.setItem(KEY, val) : localStorage.removeItem(KEY)); }
+    catch(e){ return null; }
+  }
+
+  function say(text, isError){ el('loyaltyMsg').textContent = text; el('loyaltyMsg').classList.toggle('error', !!isError); }
+
+  function toast(text){
+    const t = el('cardToast'); t.textContent = text; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  function renderCard(c){
+    el('joinBox').style.display = 'none';
+    el('memberCard').classList.add('show');
+    el('cardName').textContent = c.name;
+    el('cardCount').textContent = `${c.stamps} / ${c.goal}`;
+
+    // QR is drawn once; it holds the member id with a prefix the staff scanner checks for
+    if (!el('qrcode').firstChild) {
+      new QRCode(el('qrcode'), { text: 'FR:' + c.id, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M });
+    }
+
+    const grid = el('stampGrid'); grid.innerHTML = '';
+    for (let i = 1; i <= c.goal; i++) {
+      const s = document.createElement('div');
+      s.className = 'stamp' + (i <= c.stamps ? ' filled' : '') + (i === c.goal && c.stamps < c.goal ? ' gift' : '');
+      s.innerHTML = i === c.goal ? '<i class="fa-solid fa-gift"></i>' : (i <= c.stamps ? '<i class="fa-solid fa-fire"></i>' : '');
+      grid.appendChild(s);
+    }
+
+    el('cardStatus').textContent = c.stamps >= c.goal
+      ? 'Reward ready. Show this QR at the truck.'
+      : `${c.goal - c.stamps} more to your reward.`;
+
+    // The point arrived: tell the customer
+    if (lastStamps !== null && c.stamps > lastStamps) toast('+1 stamp added!');
+    if (lastStamps !== null && c.stamps === 0 && lastStamps > 0) toast('Reward collected. Enjoy!');
+    lastStamps = c.stamps;
+  }
+
+  async function refresh(){
+    if (!cardId || document.hidden) return;
+    try {
+      const res = await fetch(`${LOYALTY_API}/api/card/${cardId}`);
+      if (res.status === 404) return forget();
+      if (res.ok) renderCard(await res.json());
+    } catch(e){ /* offline: keep showing last state */ }
+  }
+
+  function startPolling(){ clearInterval(poller); poller = setInterval(refresh, 4000); refresh(); }
+
+  function forget(){
+    store(false, null); cardId = null; lastStamps = null; clearInterval(poller);
+    el('qrcode').innerHTML = '';
+    el('memberCard').classList.remove('show');
+    el('joinBox').style.display = 'block';
+    el('loyaltyJoin').disabled = false;
+  }
+
+  el('forgetBtn').addEventListener('click', forget);
+
+  el('loyaltyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target).entries());
+    if (!d.name || !d.phone) return say('Enter your name and phone number.', true);
+    if (!d.consent) return say('Tick the box to agree before creating your card.', true);
+
+    el('loyaltyJoin').disabled = true; say('Creating your card…');
+    try {
+      const res = await fetch(`${LOYALTY_API}/api/join`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ name:d.name, phone:d.phone, email:d.email || '' })
+      });
+      if (res.status === 409) { say('A card already exists for this number. Ask us at the truck to help you recover it.', true); el('loyaltyJoin').disabled = false; return; }
+      if (!res.ok) throw new Error();
+      const card = await res.json();
+      cardId = card.id; store(false, cardId);
+      say(''); renderCard(card); startPolling();
+    } catch(err){
+      say('Could not create your card. Try again, or message us on WhatsApp.', true);
+      el('loyaltyJoin').disabled = false;
+    }
+  });
+
+  // Returning visitor: restore the card from this device
+  (function init(){
+    const saved = store(true);
+    if (saved) { cardId = saved; startPolling(); }
+  })();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 </script>
 
 </body>
